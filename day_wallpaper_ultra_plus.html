@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html>
+<body style="margin:0;background:black;">
+<canvas id="c"></canvas>
+
+<script>
+const p = new URLSearchParams(location.search);
+
+// SCREEN
+const W = parseInt(p.get("w")) || screen.width;
+const H = parseInt(p.get("h")) || screen.height;
+
+// DYNAMIC INPUTS FROM MACRODROID
+const battery = p.get("battery") || "50";
+const steps = p.get("steps") || "0";
+const temp = p.get("temp") || "--";
+
+// TIME
+const now = new Date();
+const mins = now.getHours()*60 + now.getMinutes();
+const current = Math.floor(mins/30);
+
+// CANVAS
+const c = document.getElementById("c");
+const ctx = c.getContext("2d");
+c.width = W;
+c.height = H;
+
+const cx = W/2;
+const cy = H/2;
+
+// BACKGROUND
+ctx.fillStyle = "black";
+ctx.fillRect(0,0,W,H);
+
+// ---------- MAIN TIME RING ----------
+const radius = Math.min(W,H)/3;
+
+for(let i=0;i<48;i++){
+  const angle = (i/48)*2*Math.PI - Math.PI/2;
+  const x = cx + Math.cos(angle)*radius;
+  const y = cy + Math.sin(angle)*radius;
+
+  let color = "#222";
+
+  if(i < current){
+    color = `hsl(${160 + i*3},100%,50%)`;
+  } else if(i === current){
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = "#00E5FF";
+    color = "#00E5FF";
+  }
+
+  ctx.beginPath();
+  ctx.arc(x,y,10,0,2*Math.PI);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+ctx.shadowBlur = 0;
+
+// ---------- BATTERY RING ----------
+const batteryRadius = radius + 50;
+
+for(let i=0;i<100;i++){
+  const angle = (i/100)*2*Math.PI - Math.PI/2;
+  const x = cx + Math.cos(angle)*batteryRadius;
+  const y = cy + Math.sin(angle)*batteryRadius;
+
+  ctx.beginPath();
+  ctx.arc(x,y,5,0,2*Math.PI);
+
+  if(i < battery){
+    ctx.fillStyle = "#FFD700";
+  } else {
+    ctx.fillStyle = "#111";
+  }
+
+  ctx.fill();
+}
+
+// ---------- CENTER TIME ----------
+ctx.fillStyle = "white";
+ctx.font = "bold 90px sans-serif";
+ctx.textAlign = "center";
+
+let hh = now.getHours().toString().padStart(2,'0');
+let mm = now.getMinutes().toString().padStart(2,'0');
+
+ctx.fillText(`${hh}:${mm}`, cx, cy);
+
+// ---------- WEATHER ----------
+ctx.font = "40px sans-serif";
+ctx.fillStyle = "#AAA";
+ctx.fillText(`🌡 ${temp}°C`, cx, cy + 100);
+
+// ---------- STEPS ----------
+ctx.font = "36px sans-serif";
+ctx.fillStyle = "#00FFAA";
+ctx.fillText(`👣 ${steps}`, cx, cy + 160);
+
+// ---------- BATTERY TEXT ----------
+ctx.font = "30px sans-serif";
+ctx.fillStyle = "#FFD700";
+ctx.fillText(`🔋 ${battery}%`, cx, cy - 120);
+
+// DOWNLOAD
+setTimeout(()=>{
+  let a = document.createElement('a');
+  a.download = "ultra_plus.png";
+  a.href = c.toDataURL("image/png");
+  a.click();
+}, 500);
+
+</script>
+</body>
+</html>
